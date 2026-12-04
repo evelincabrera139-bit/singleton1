@@ -1,0 +1,180 @@
+{
+ "patrones": {
+  "infografia_patron": {
+   "titulo": "Singleton",
+   "es": "Instancia única · Patrón creacional GoF",
+   "definicion": "Garantiza que una clase tenga **una sola instancia** durante su ciclo de vida y ofrece un **punto de acceso global** a ella. Todos los que la solicitan reciben **el mismo objeto** y comparten **el mismo estado**.",
+   "problema": "The Bear tiene **una sola** máquina de espresso física. Si cada barista creara su propia `MaquinaEspresso` en el software, habría varios contadores de shots y el mantenimiento (cada 200 shots) llegaría tarde.",
+   "solucion": "`MaquinaEspresso` tiene constructor **privado** y `obtenerInstancia()` devuelve siempre la misma máquina. Como varios baristas trabajan a la vez, la creación usa **double-checked locking** con `volatile` y el contador es atómico.",
+   "roles": [
+    [
+     "Singleton",
+     "`MaquinaEspresso` (final)",
+     "Constructor privado; guarda su única instancia."
+    ],
+    [
+     "Punto de acceso global",
+     "`obtenerInstancia()`",
+     "Crea la máquina la 1.ª vez y luego la reutiliza."
+    ],
+    [
+     "Estado compartido",
+     "encendida, contador de shots",
+     "Lo ven y modifican todos los clientes."
+    ],
+    [
+     "Clientes",
+     "`Barista`, `CasoUsoAbrirBarra`",
+     "Piden «la máquina» sin crearla."
+    ]
+   ],
+   "ventajas": [
+    "Asegura una sola instancia y un estado compartido coherente (contador de shots).",
+    "Acceso global sin pasar la máquina como parámetro por todo el sistema.",
+    "Inicialización perezosa: la máquina se crea solo cuando alguien la usa.",
+    "Seguro con varios baristas a la vez: una sola máquina y ningún shot repetido."
+   ],
+   "desventajas": [
+    "Es estado global: oculta dependencias (el barista no recibe la máquina, la busca).",
+    "Dificulta las pruebas: hay que reiniciar la instancia por reflexión entre pruebas.",
+    "Mezcla dos responsabilidades: controlar su ciclo de vida y su lógica.",
+    "Cambiar a «dos máquinas» obliga a modificar a todos los clientes."
+   ],
+   "cuando": "Cuando el dominio decide explícitamente que solo existe una (la máquina de la barra) y todos deben compartir su estado.",
+   "cu": "CU-01 Abrir la barra y compartir la máquina de espresso",
+   "codigo": "private static volatile MaquinaEspresso instancia;\n\nprivate MaquinaEspresso() { … }                 // constructor privado\n\npublic static MaquinaEspresso obtenerInstancia() {\n    MaquinaEspresso resultado = instancia;\n    if (resultado == null) {                     // 1.ª comprobación\n        synchronized (MaquinaEspresso.class) {\n            resultado = instancia;\n            if (resultado == null) {             // 2.ª comprobación\n                resultado = new MaquinaEspresso();\n                instancia = resultado;\n            }\n        }\n    }\n    return resultado;                            // siempre la misma\n}",
+   "analogia": "Todos los baristas comparten la única máquina de espresso de la barra. Nadie compra una máquina propia: piden «la máquina».",
+   "foto_principal": "singleton-maquina.jpg",
+   "galeria": [
+    [
+     "singleton-extraccion.jpg",
+     "Shot #1, #2, #3… un solo contador compartido"
+    ],
+    [
+     "sg-equipo.jpg",
+     "Todos los baristas usan la misma máquina"
+    ]
+   ],
+   "objetivo": "Garantizar que la barra tenga una sola máquina de espresso, compartida por todos los baristas, incluso cuando trabajan al mismo tiempo.",
+   "problema_lista": [
+    "Varias máquinas en el software para un solo equipo físico.",
+    "Contadores de shots separados.",
+    "Dos baristas a la vez podrían crear dos máquinas."
+   ],
+   "solucion_lista": [
+    "Constructor privado y clase final.",
+    "obtenerInstancia() devuelve siempre la misma.",
+    "volatile + synchronized: una sola creación con hilos."
+   ],
+   "funcionamiento": [
+    [
+     "Ocultar el constructor",
+     "MaquinaEspresso() es privado; nadie puede hacer new."
+    ],
+    [
+     "Guardar la instancia",
+     "Un campo static volatile guarda la única máquina."
+    ],
+    [
+     "Crear al primer uso",
+     "obtenerInstancia() la crea si aún no existe."
+    ],
+    [
+     "Proteger la creación",
+     "Double-checked locking: solo un hilo construye."
+    ],
+    [
+     "Compartir el estado",
+     "Encendido y contador de shots son los mismos para todos."
+    ]
+   ],
+   "tabla_titulo": "Ciclo de vida de la instancia",
+   "tabla_columnas": [
+    "Momento",
+    "Instancia",
+    "Qué sucede"
+   ],
+   "copias": [
+    [
+     "Antes de la 1.ª solicitud",
+     "NO EXISTE",
+     "Cargar la clase no crea la máquina."
+    ],
+    [
+     "1.ª obtenerInstancia() (8 baristas a la vez)",
+     "SE CREA",
+     "Una sola construcción: TB-ESP-001."
+    ],
+    [
+     "Solicitudes siguientes",
+     "LA MISMA",
+     "Misma identidad en memoria y mismo estado."
+    ],
+    [
+     "encender(), apagar(), darMantenimiento()",
+     "LA MISMA",
+     "Cambia el estado, nunca la identidad."
+    ],
+    [
+     "Fin del programa",
+     "SE LIBERA",
+     "No hay forma de destruirla ni reemplazarla antes."
+    ]
+   ],
+   "cuando_lista": [
+    "Cuando el dominio decide que existe exactamente una (un equipo físico, una configuración global).",
+    "Cuando todos deben ver el mismo estado compartido.",
+    "Cuando no basta con crear una instancia y pasarla por inyección de dependencias."
+   ],
+   "consola_titulo": "RESULTADO (CONSOLA) · identidad y estado compartido",
+   "consola": [
+    "Apertura: 8 baristas piden la máquina al mismo tiempo → máquinas distintas recibidas: 1",
+    "Gerente → TB-ESP-001 · identidad @239e03fb",
+    "Ana     → TB-ESP-001 · identidad @239e03fb",
+    "Luis    → TB-ESP-001 · identidad @239e03fb",
+    "El gerente enciende la máquina; ¿Luis la ve encendida? Sí",
+    "Shot #1 … Ana · Shot #2 … Luis · Shot #3 … Ana",
+    "Hora pico: 8 baristas × 5 shots a la vez → contador: 43 · números de shot repetidos: 0"
+   ],
+   "aplicaciones": [
+    [
+     "Barra de la cafetería",
+     "la máquina de espresso; la impresora de comandas."
+    ],
+    [
+     "Java",
+     "Runtime.getRuntime() y Desktop.getDesktop()."
+    ],
+    [
+     "Configuración",
+     "una sola configuración global de la aplicación."
+    ],
+    [
+     "Registro",
+     "un único registro de bitácora compartido."
+    ]
+   ],
+   "resumen": "Constructor privado + instancia static volatile + obtenerInstancia() sincronizado = una sola máquina y un solo estado para toda la barra."
+  }
+ },
+ "creditos": {
+  "singleton-maquina.jpg": {
+   "descripcion": "Espresso saliendo de la máquina profesional",
+   "autor": "Mike Jones",
+   "licencia": "Pexels License",
+   "fuente": "https://www.pexels.com/photo/9050518/"
+  },
+  "singleton-extraccion.jpg": {
+   "descripcion": "Shot de espresso extrayéndose en la máquina",
+   "autor": "Marta Dzedyshko",
+   "licencia": "Pexels License",
+   "fuente": "https://www.pexels.com/photo/2067628/"
+  },
+  "sg-equipo.jpg": {
+   "descripcion": "Equipo de la barra atendiendo",
+   "autor": "RDNE Stock project",
+   "licencia": "Pexels License",
+   "fuente": "https://www.pexels.com/photo/10375886/"
+  }
+ }
+}

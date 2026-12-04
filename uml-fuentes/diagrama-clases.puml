@@ -1,0 +1,65 @@
+@startuml diagrama-clases
+' =====================================================================
+' Diagrama de CLASES · Patrón Singleton · Cafetería The Bear
+' Caso de uso CU-01: abrir la barra y compartir la máquina de espresso.
+' Los estereotipos «...» indican el ROL de cada elemento en el patrón.
+' Exportación (solo SVG): docs/uml/diagrama-clases.svg
+' =====================================================================
+title Singleton · La máquina de espresso de la barra (roles del patrón)
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam class {
+  BackgroundColor #F6EFE6
+  BorderColor #6B4226
+  FontColor #2A170D
+}
+skinparam ArrowColor #4A3426
+
+package "com.thebear.cafeteria.casosdeuso" {
+  class CasoUsoAbrirBarra <<Cliente (gerente)>> {
+    + {static} BARISTAS_SIMULTANEOS : int = 8
+    + {static} SHOTS_POR_BARISTA : int = 5
+    + ejecutar() : List<String>
+  }
+}
+
+package "com.thebear.cafeteria.singleton" {
+  class MaquinaEspresso <<Singleton>> <<final>> {
+    - {static} instancia : MaquinaEspresso {volatile}
+    - {static} CONSTRUCCIONES : AtomicInteger
+    + {static} LIMITE_SHOTS_MANTENIMIENTO : int = 200
+    - shotsPreparados : AtomicInteger
+    - encendida : boolean {volatile}
+    - numeroSerie : String {final}
+    - MaquinaEspresso()  <<privado>>
+    + {static} obtenerInstancia() : MaquinaEspresso  <<double-checked locking>>
+    + {static} obtenerConstrucciones() : int
+    + encender() / apagar()
+    + estaEncendida() : boolean
+    + extraerShot(tipoGrano : String, nombreBarista : String) : String
+    + necesitaMantenimiento() : boolean
+    + darMantenimiento()
+    + obtenerShotsPreparados() : int
+    + obtenerNumeroSerie() : String
+  }
+  class Barista <<Cliente>> {
+    - nombre : String {final}
+    + prepararEspresso(tipoGrano : String) : String
+    + maquinaQueUsa() : MaquinaEspresso
+  }
+}
+
+MaquinaEspresso --> "1" MaquinaEspresso : instancia\n(se guarda a sí misma)
+CasoUsoAbrirBarra ..> MaquinaEspresso : obtenerInstancia()
+CasoUsoAbrirBarra ..> Barista : <<crea>>
+Barista ..> MaquinaEspresso : obtenerInstancia()
+
+note right of MaquinaEspresso
+  Decisión del dominio: la barra tiene UNA
+  máquina física. Constructor privado + clase
+  final. Se crea en la 1.ª solicitud y vive
+  hasta que termina el programa.
+  Seguro con varios hilos: volatile +
+  synchronized (double-checked locking).
+end note
+@enduml

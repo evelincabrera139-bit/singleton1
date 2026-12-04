@@ -1,0 +1,18 @@
+// Exportación con Graphviz del diagrama de clases (equivalente a uml-fuentes/diagrama-clases.puml).
+// Renderizar con:  dot -Tsvg diagrama-clases.dot -o ../../docs/uml/diagrama-clases.svg   (o ./scripts/generar-diagramas.sh)
+digraph "diagrama-clases" {
+  graph [rankdir=TB, fontname="Helvetica", fontsize=12, labelloc=t, label=<<b>Singleton · La máquina de espresso de la barra (roles del patrón)</b>>, bgcolor="white", pad=0.3, nodesep=0.6, ranksep=0.8];
+  node  [shape=plain, fontname="Helvetica", fontsize=10];
+  edge  [fontname="Helvetica", fontsize=9, color="#4a3426"];
+  CU [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="5" bgcolor="#eaf0f7"><tr><td bgcolor="#6b4226"><font color="white"><font point-size="8">«Cliente (gerente)»</font><br/><b>CasoUsoAbrirBarra</b></font></td></tr><tr><td align="left" balign="left">+ BARISTAS_SIMULTANEOS : int = 8 {static}<br/>+ SHOTS_POR_BARISTA : int = 5 {static}</td></tr><tr><td align="left" balign="left">+ ejecutar() : List&lt;String&gt;</td></tr></table>>];
+  Bar [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="5" bgcolor="#eaf0f7"><tr><td bgcolor="#6b4226"><font color="white"><font point-size="8">«Cliente»</font><br/><b>Barista</b></font></td></tr><tr><td align="left" balign="left">- nombre : String {final}</td></tr><tr><td align="left" balign="left">+ prepararEspresso(tipoGrano) : String<br/>+ maquinaQueUsa() : MaquinaEspresso</td></tr></table>>];
+  Maq [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="5" bgcolor="#fdf3d8"><tr><td bgcolor="#6b4226"><font color="white"><font point-size="8">«Singleton · final»</font><br/><b>MaquinaEspresso</b></font></td></tr><tr><td align="left" balign="left">- instancia : MaquinaEspresso {static, volatile}<br/>- CONSTRUCCIONES : AtomicInteger {static}<br/>+ LIMITE_SHOTS_MANTENIMIENTO : int = 200 {static}<br/>- shotsPreparados : AtomicInteger<br/>- encendida : boolean {volatile}<br/>- numeroSerie : String {final}</td></tr><tr><td align="left" balign="left"><font point-size="8" color="#9a6b3f">constructor</font><br/>- MaquinaEspresso()  «privado»</td></tr><tr><td align="left" balign="left"><font point-size="8" color="#9a6b3f">punto de acceso global</font><br/>+ obtenerInstancia() : MaquinaEspresso {static}  «double-checked locking»<br/>+ obtenerConstrucciones() : int {static}</td></tr><tr><td align="left" balign="left"><font point-size="8" color="#9a6b3f">estado compartido</font><br/>+ encender() / apagar()<br/>+ estaEncendida() : boolean<br/>+ extraerShot(tipoGrano, nombreBarista) : String<br/>+ necesitaMantenimiento() : boolean<br/>+ darMantenimiento()<br/>+ obtenerShotsPreparados() : int<br/>+ obtenerNumeroSerie() : String</td></tr></table>>];
+  Nota [shape=note, style=filled, fillcolor="#fffbe6", color="#9a7b62", fontsize=9, label="Decisión del dominio: la barra tiene UNA\nmáquina física. Constructor privado + clase\nfinal. Se crea en la 1.ª solicitud y vive\nhasta que termina el programa.\nSeguro con varios hilos: volatile +\nsynchronized (double-checked locking)."];
+  { rank=same; CU; Bar; }
+  CU -> Bar [arrowhead=vee, style=dashed, label="«crea»"];
+  CU -> Maq [arrowhead=vee, style=dashed, label="obtenerInstancia()"];
+  Bar -> Maq [arrowhead=vee, style=dashed, label="obtenerInstancia()"];
+  Maq:e -> Maq:e [arrowhead=vee, label="instancia 1\n(se guarda a sí misma)"];
+  { rank=same; Maq; Nota; }
+  Nota -> Maq [style=dotted, arrowhead=none];
+}

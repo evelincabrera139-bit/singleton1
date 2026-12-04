@@ -1,0 +1,46 @@
+@startuml diagrama-secuencia
+' =====================================================================
+' Diagrama de SECUENCIA · CU-01 Abrir la barra y compartir la máquina de espresso
+' Patrón Singleton · Cafetería The Bear
+' Exportación (solo SVG): docs/uml/diagrama-secuencia.svg
+' =====================================================================
+title Secuencia · CU-01 Abrir la barra y compartir la máquina de espresso
+skinparam shadowing false
+skinparam sequence {
+  ParticipantBackgroundColor #F6EFE6
+  ParticipantBorderColor #6B4226
+  LifeLineBorderColor #6B4226
+  ArrowColor #2A170D
+}
+
+actor Gerente
+participant ":CasoUsoAbrirBarra" as CU <<Cliente>>
+participant "MaquinaEspresso" as Clase <<Singleton (clase)>>
+participant ":MaquinaEspresso" as Maq <<Instancia única>>
+participant "Ana : Barista" as Ana <<Cliente>>
+participant "Luis : Barista" as Luis <<Cliente>>
+
+Gerente -> CU : ejecutar()
+par 8 baristas a la vez
+  CU -> Clase : obtenerInstancia()
+  Clase -> Clase : instancia == null → synchronized
+  Clase -> Maq ** : new MaquinaEspresso()  (UNA vez)
+  Clase --> CU : la misma instancia (×8)
+end
+CU -> Clase : obtenerInstancia()
+Clase --> CU : TB-ESP-001
+CU -> Maq : encender()
+CU -> Ana : prepararEspresso("Chiapas")
+Ana -> Clase : obtenerInstancia()
+Clase --> Ana : TB-ESP-001 (misma)
+Ana -> Maq : extraerShot(…)
+Maq --> Ana : Shot #1
+CU -> Luis : prepararEspresso("Veracruz")
+Luis -> Clase : obtenerInstancia()
+Clase --> Luis : TB-ESP-001 (misma, ya encendida)
+Luis -> Maq : extraerShot(…)
+Maq --> Luis : Shot #2
+CU -> Maq : obtenerShotsPreparados()
+Maq --> CU : 3 (contador compartido)
+CU --> Gerente : bitácora
+@enduml
